@@ -7,7 +7,7 @@ use URI::Escape qw(uri_escape);
 
 with 'AWS::S3::Roles::Request';
 
-has 'bucket' => ( is => 'ro', isa => 'Str', required => 1 );
+has 'bucket' => ( is => 'ro', isa => 'AWS::S3::BucketName', required => 1 );
 has 'key' => ( is => 'ro', isa => 'Str', required => 1 );
 has 'expires' => ( is => 'ro', isa => 'Int', required => 1 );
 

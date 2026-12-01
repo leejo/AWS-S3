@@ -337,6 +337,13 @@ On success, returns the new L<AWS::S3::Bucket>
 
 On failure, dies with the error message.
 
+Bucket names are validated before any request is made: they must start with a
+letter or number, contain only letters, numbers, C<.>, C<_> and C<->, and be at
+most 255 characters. A name that does not match dies with an C<Invalid S3 bucket
+name> error. This is looser than the current S3 rules so that legacy bucket
+names continue to work, but it prevents a name from altering the URL (and so
+the host) the request is sent to.
+
 See L<AWS::S3::Bucket> for details on how to use buckets (and access their files).
 
 =head1 ENVIRONMENT VARIABLES

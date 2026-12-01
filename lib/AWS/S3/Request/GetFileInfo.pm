@@ -7,7 +7,7 @@ use AWS::S3::ResponseParser;
 
 with 'AWS::S3::Roles::BucketAction';
 
-has 'bucket' => ( is => 'ro', isa => 'Str', required => 1 );
+has 'bucket' => ( is => 'ro', isa => 'AWS::S3::BucketName', required => 1 );
 has 'key' => ( is => 'ro', isa => 'Str', required => 1 );
 
 has '+_action' => ( default => 'HEAD' );

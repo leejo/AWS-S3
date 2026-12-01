@@ -9,7 +9,7 @@ with 'AWS::S3::Roles::Request';
 
 has 'bucket' => (
     is       => 'ro',
-    isa      => 'Str',
+    isa      => 'AWS::S3::BucketName',
     required => 1,
 );
 
@@ -42,10 +42,15 @@ sub request {
     my %other_args = ();
     $other_args{'x-amz-server-side-encryption'} = 'AES256' if $s->file->is_encrypted;
 
+    # the key must be escaped, otherwise characters such as "?" or "#" in it
+    # change the meaning of the request (e.g. a key of "foo?acl" would become
+    # a PUT of the "acl" subresource rather than an upload of an object)
+    my $uri = $s->protocol . '://' . $s->bucket . '.' . $s->endpoint . '/' . $s->_escape_key( $s->file->key );
+
     my $signer = AWS::S3::Signer->new(
         s3           => $s->s3,
         method       => 'PUT',
-        uri          => $s->protocol . '://' . $s->bucket . '.' . $s->endpoint . '/' . $s->file->key,
+        uri          => $uri,
         content_type => $s->content_type,
         content      => $contents,
         headers      => [ 'x-amz-storage-class', $s->file->storage_class ],

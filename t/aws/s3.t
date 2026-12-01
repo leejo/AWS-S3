@@ -122,7 +122,7 @@ for my $case ( qw(ListAllMyBucketsResult.xml ListAllMyBucketsResult-noxmlns.xml)
         return Mocked::HTTP::Response->new( 400,$xml );
     };
 
-    throws_ok { $s3->add_bucket( name => 'too many buckets', location => 'us-west-1' ) }
+    throws_ok { $s3->add_bucket( name => 'too-many-buckets', location => 'us-west-1' ) }
     qr/TooManyBuckets/, 'add_bucket throws an error';
 }
 __DATA__

@@ -5,6 +5,7 @@ use HTML::Entities ();
 use AWS::S3::ResponseParser;
 use MooseX::Types::URI qw(Uri);
 use URI::Escape qw/ uri_escape /;
+use AWS::S3::Types;
 use AWS::S3::Signer::V4;
 use Log::Any qw( $LOG );
 
@@ -66,7 +67,7 @@ has '_uri' => (
 		# note we add some extra exceptions to uri_escape to prevent
 		# encoding of things like "/", ":", "="
         if ( $m->has_attribute('key') ) {
-            my $escaped_path = uri_escape( $self->key,"^A-Za-z0-9\-\._~\/:=" );
+            my $escaped_path = $self->_escape_key( $self->key );
 
             # if we have a leading slash in the key name we need to add *another*
             # slash in the call to ->path to ensure it is retained
@@ -96,6 +97,25 @@ has 'signerv4' => (
         );
     }
 );
+
+# uri_escape() croaks on characters above 0xFF, so encode those as UTF-8
+# first, which is what URI does too. Byte strings are escaped as they were.
+sub _uri_escape {
+    my ( $s, $str, $unsafe ) = @_;
+
+    return '' unless defined $str;
+    utf8::encode( $str ) if $str =~ /[^\x00-\xFF]/;
+
+    return defined $unsafe ? uri_escape( $str, $unsafe ) : uri_escape( $str );
+}
+
+# Escape an object key for use as the path of a URI; note we add some extra
+# exceptions to uri_escape to prevent encoding of things like "/", ":", "="
+sub _escape_key {
+    my ( $s, $key ) = @_;
+
+    return $s->_uri_escape( $key, "^A-Za-z0-9\-\._~\/:=" );
+}
 
 sub _send_request {
     my ( $s, $method, $uri, $headers, $content ) = @_;

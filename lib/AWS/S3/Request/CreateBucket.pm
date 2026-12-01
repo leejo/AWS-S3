@@ -8,7 +8,7 @@ with 'AWS::S3::Roles::Request';
 
 has 'bucket' => (
     is       => 'ro',
-    isa      => 'Str',
+    isa      => 'AWS::S3::BucketName',
     required => 1,
 );
 

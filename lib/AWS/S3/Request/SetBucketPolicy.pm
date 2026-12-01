@@ -8,7 +8,7 @@ use JSON::XS;
 
 with 'AWS::S3::Roles::Request';
 
-has 'bucket' => ( is => 'ro', isa => 'Str', required => 1 );
+has 'bucket' => ( is => 'ro', isa => 'AWS::S3::BucketName', required => 1 );
 
 has '_subresource' => (
     is       => 'ro',
