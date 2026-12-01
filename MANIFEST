@@ -32,6 +32,7 @@ lib/AWS/S3/Signer/V4.pm
 lib/AWS/S3/Types.pm
 t/001_compiles_pod.t
 t/002_changes.t
+t/003_prereqs.t
 t/010_basic.t
 t/aws/s3.t
 t/aws/s3/file.t

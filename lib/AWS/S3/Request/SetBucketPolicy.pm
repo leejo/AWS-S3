@@ -4,7 +4,6 @@ package AWS::S3::Request::SetBucketPolicy;
 use Moose;
 use AWS::S3::Signer;
 use AWS::S3::ResponseParser;
-use JSON::XS;
 
 with 'AWS::S3::Roles::Request';
 
