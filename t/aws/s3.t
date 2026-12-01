@@ -64,7 +64,7 @@ subtest 'create bucket strange temporary redirect' => sub {
             return HTTP::Response->new(
                 307,
                 'TEMPORARY REDIRECT',
-                [ Location => 'http://example.org' ],
+                [ Location => 'http://bar.eu.bad.hostname./' ],
                 '<fake>TemporaryRedirect</fake>'
             );
         }
@@ -73,7 +73,7 @@ subtest 'create bucket strange temporary redirect' => sub {
             # the PUT is sent again, but to the forwarded location
 
             is( $req->method, 'PUT', 'redirected and second PUT request' );
-            is( $req->uri->as_string, 'http://example.org', '... and to the correct URI' );
+            is( $req->uri->as_string, 'http://bar.eu.bad.hostname./', '... and to the correct URI' );
 
             $i++;
             return Mocked::HTTP::Response->new( 200, q{} );

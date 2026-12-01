@@ -1,6 +1,7 @@
 package AWS::S3::Roles::Request;
 use Moose::Role;
 use HTTP::Request;
+use URI;
 use HTML::Entities ();
 use AWS::S3::ResponseParser;
 use MooseX::Types::URI qw(Uri);
@@ -133,10 +134,60 @@ sub _send_request {
     # After creating a bucket and setting its location constraint, we get this
     # strange 'TemporaryRedirect' response.  Deal with it.
     if ( $res->header( 'location' ) && $res->content =~ m{>TemporaryRedirect<}s ) {
-        $req->uri( $res->header( 'location' ) );
+        my $location = eval { URI->new_abs( $res->header( 'location' ), $req->uri )->as_string };
+
+        # never replay a signed request (which includes the session token and
+        # the body) to somewhere we have no reason to trust, the response may
+        # have been tampered with, particularly if we are not using https
+        unless ( defined $location && $s->_is_trusted_redirect( $location ) ) {
+            ( my $safe = $res->header( 'location' ) ) =~ s/[^\x21-\x7e]/?/g;
+            $LOG->error( 'Refusing to follow redirect to untrusted location', { location => $safe } );
+            die "Refusing to follow redirect to untrusted location '$safe'";
+        }
+
+        # the signature covers the host so the request must be signed again
+        $req->uri( $location );
+        $req->remove_header( qw( Authorization Host X-Amz-Date ) );
+        $s->_sign( $req );
         $res = $s->s3->ua->request( $req );
     }
     return $s->parse_response( $res );
+}
+
+# A redirect is only trusted if it stays within the configured endpoint (or
+# is an S3 hostname when that is an AWS endpoint), keeps to the same port, and
+# doesn't downgrade from https.
+sub _is_trusted_redirect {
+    my ( $s, $location ) = @_;
+
+    my $uri = eval { URI->new( $location ) } or return 0;
+
+    my $scheme = $uri->scheme // '';
+    return 0 unless $scheme eq 'http' || $scheme eq 'https';
+    return 0 if $s->s3->secure && $scheme ne 'https';
+    return 0 if defined $uri->userinfo;
+
+    my $host = lc( $uri->host // '' );
+    $host =~ s/\.\z//;
+    return 0 unless length $host;
+
+    my ( $endpoint_host, $endpoint_port ) = lc( $s->endpoint ) =~ m{\A([^:/]+)(?::(\d+))?\z}
+        or return 0;
+    $endpoint_host =~ s/\.\z//;
+    return 0 unless length $endpoint_host;
+
+    my $port = defined $endpoint_port ? $endpoint_port : $uri->default_port;
+    return 0 unless $uri->port == $port;
+
+    # S3 redirects to regional endpoints (e.g. bucket.s3-us-west-2.amazonaws.com)
+    # so for AWS only trust S3 hostnames, not anything under amazonaws.com
+    # (which includes things like ec2 and api gateway hostnames)
+    if ( $endpoint_host =~ m{(?:\A|\.)(amazonaws\.com(?:\.cn)?)\z} ) {
+        my $aws_domain = $1;
+        return $host =~ m{(?:\A|\.)s3(?:[.-][a-z0-9-]+)*\.\Q$aws_domain\E\z} ? 1 : 0;
+    }
+
+    return ( $host eq $endpoint_host || $host =~ m{\.\Q$endpoint_host\E\z} ) ? 1 : 0;
 }
 
 sub _sign {
