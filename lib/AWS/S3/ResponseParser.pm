@@ -43,11 +43,22 @@ has 'type' => (
     required => 1,
 );
 
+# Responses are not trusted (they may have been tampered with on the network,
+# particularly if not using https), so make sure the parser can't be made to
+# read local files, make network requests or expand entities. Predefined
+# entities (&amp; and friends) are still decoded.
 has 'libxml' => (
     is       => 'ro',
     isa      => 'XML::LibXML',
     required => 1,
-    default  => sub { return XML::LibXML->new() },
+    default  => sub {
+        return XML::LibXML->new(
+            no_network      => 1,
+            load_ext_dtd    => 0,
+            expand_entities => 0,
+            expand_xinclude => 0,
+        );
+    },
 );
 
 has 'error_code' => (
@@ -75,6 +86,13 @@ has 'xml' => (
         print STDERR ">>> AWS Response:\n", $src, "\n" if DEBUG;
 
         return unless $src =~ m/^[[:space:]]*</s;
+
+        # S3 never sends a DOCTYPE, which is required to declare entities or an
+        # external DTD, so a response with one is not something we should parse
+        # whatever the options of the parser are (XXE, entity expansion bombs)
+        die "Refusing to parse AWS response containing a DOCTYPE declaration\n"
+            if $src =~ m/<!DOCTYPE/i;
+
         return $self->libxml->parse_string( $src );
     }
 );
