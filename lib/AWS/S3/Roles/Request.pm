@@ -1,6 +1,7 @@
 package AWS::S3::Roles::Request;
 use Moose::Role;
 use HTTP::Request;
+use HTML::Entities ();
 use AWS::S3::ResponseParser;
 use MooseX::Types::URI qw(Uri);
 use URI::Escape qw/ uri_escape /;
@@ -128,6 +129,16 @@ sub _sign {
   $request->header('X-Amz-Content-SHA256', $digest);
   $signer->sign($request, $s->s3->region, $digest);
   $request;
+}
+
+# Escape a value for safe use as XML character data (or inside an attribute).
+# "\r" must be a character reference or the receiving XML parser will
+# normalise it to "\n", silently changing the value.
+sub _xml_escape {
+    my ( $s, $str ) = @_;
+
+    return '' unless defined $str;
+    return HTML::Entities::encode_entities( $str, qq{<>&"'\r} );
 }
 
 sub parse_response {

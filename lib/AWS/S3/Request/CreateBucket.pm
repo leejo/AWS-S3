@@ -31,7 +31,7 @@ sub request {
     if ( $s->location && $s->location ne 'us-east-1' ) {
         $xml = <<"XML";
 <CreateBucketConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"> 
-  <LocationConstraint>@{[ $s->location ]}</LocationConstraint>
+  <LocationConstraint>@{[ $s->_xml_escape( $s->location ) ]}</LocationConstraint>
 </CreateBucketConfiguration>
 XML
     }

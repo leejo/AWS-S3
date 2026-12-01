@@ -33,7 +33,11 @@ has '+_expect_nothing' => ( default => 0 );
 sub request {
     my $s = shift;
 
-    my $objects = join "\n", map { "<Object><Key>@{[ $_ ]}</Key></Object>" } @{ $s->keys };
+    # keys are arbitrary strings so must be escaped, otherwise a crafted key
+    # can inject extra <Object> elements and delete unintended objects
+    my $objects = join "\n",
+        map { '<Object><Key>' . $s->_xml_escape( $_ ) . '</Key></Object>' }
+        @{ $s->keys };
 
     my $xml = <<"XML";
 <?xml version="1.0" encoding="UTF-8"?>
