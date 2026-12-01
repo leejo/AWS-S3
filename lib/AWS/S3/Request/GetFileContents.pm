@@ -2,7 +2,7 @@
 package AWS::S3::Request::GetFileContents;
 
 use Moose;
-use AWS::S3::Signer;
+
 use AWS::S3::ResponseParser;
 
 with 'AWS::S3::Roles::BucketAction';

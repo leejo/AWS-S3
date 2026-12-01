@@ -154,11 +154,16 @@ note( "a control character in the location can't be used to forge the error mess
 }
 
 note( "a trusted redirect is followed, and signed again for the new host" );
-foreach my $location (
-    'https://maibucket.s3-us-west-2.amazonaws.com/',
-    'https://maibucket.s3.us-west-2.amazonaws.com/',
-    '/relative/path',    # resolved against the original request
+foreach my $case (
+    # location, region it is signed for (the client is configured for us-east-1)
+    [ 'https://maibucket.s3-us-west-2.amazonaws.com/', 'us-west-2' ],
+    [ 'https://maibucket.s3.us-west-2.amazonaws.com/', 'us-west-2' ],
+    [ 'https://s3.eu-west-1.amazonaws.com/maibucket/',  'eu-west-1' ],
+    [ 'https://maibucket.s3.amazonaws.com/',            'us-east-1' ],
+    [ '/relative/path',                                 'us-east-1' ],    # resolved against the original request
 ) {
+    my ( $location, $region ) = @{ $case };
+
     @Scripted::UA::SEEN      = ();
     @Scripted::UA::RESPONSES = ( _redirect_to( $location ) );
 
@@ -183,6 +188,8 @@ foreach my $location (
         '... with a v4 signature' );
     like( $second->header( 'Authorization' ), qr/SignedHeaders=[^,]*\bhost\b/,
         '... that covers the host' );
+    like( $second->header( 'Authorization' ), qr{Credential=foo/\d{8}/\Q$region\E/s3/aws4_request},
+        "... for the region of the new host ($region)" );
     is( $second->header( 'X-Amz-Security-Token' ), 'SECRET-SESSION-TOKEN',
         '... and still carries the session token' );
 }

@@ -2,7 +2,6 @@
 package AWS::S3::Request::ListBucket;
 
 use Moose;
-use AWS::S3::Signer;
 
 with 'AWS::S3::Roles::Request';
 with 'AWS::S3::Roles::Bucket';
@@ -52,15 +51,9 @@ sub request {
 
     my $uri = $s->bucket_uri;
 
-    my $signer = AWS::S3::Signer->new(
-        s3     => $s->s3,
-        method => 'GET',
-        uri    => $uri . '/' . ( @params ? '?' . join( '&', @params ) : '' ),
-    );
     $s->_send_request(
-        $signer->method => $signer->uri => {
-            Authorization => $signer->auth_header,
-            Date          => $signer->date,
+        GET => URI->new( $uri . '/' . ( @params ? '?' . join( '&', @params ) : '' ) ) => {
+            Date => $s->_http_date,
         }
     );
 }    # end request()

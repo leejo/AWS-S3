@@ -2,8 +2,6 @@
 package AWS::S3::Request::CreateBucket;
 use Moose;
 
-use AWS::S3::Signer;
-
 with 'AWS::S3::Roles::Request';
 
 has 'bucket' => (
@@ -36,19 +34,9 @@ sub request {
 XML
     }
 
-    my $signer = AWS::S3::Signer->new(
-        s3           => $s->s3,
-        method       => 'PUT',
-        uri          => $s->protocol . '://' . $s->bucket . '.' . $s->endpoint . '/',
-        content_type => 'text/plain',
-        content_md5  => '',
-        content      => \$xml,
-    );
-
     return $s->_send_request(
-        $signer->method => $signer->uri => {
-            Authorization  => $signer->auth_header,
-            Date           => $signer->date,
+        PUT => URI->new( $s->protocol . '://' . $s->bucket . '.' . $s->endpoint . '/' ) => {
+            Date           => $s->_http_date,
             'content-type' => 'text/plain',
         },
         $xml

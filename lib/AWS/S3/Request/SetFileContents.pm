@@ -2,7 +2,6 @@
 package AWS::S3::Request::SetFileContents;
 
 use Moose;
-use AWS::S3::Signer;
 use AWS::S3::ResponseParser;
 
 with 'AWS::S3::Roles::Request';
@@ -47,20 +46,11 @@ sub request {
     # a PUT of the "acl" subresource rather than an upload of an object)
     my $uri = $s->protocol . '://' . $s->bucket . '.' . $s->endpoint . '/' . $s->_escape_key( $s->file->key );
 
-    my $signer = AWS::S3::Signer->new(
-        s3           => $s->s3,
-        method       => 'PUT',
-        uri          => $uri,
-        content_type => $s->content_type,
-        content      => $contents,
-        headers      => [ 'x-amz-storage-class', $s->file->storage_class ],
-    );
     $s->_send_request(
-        $signer->method => $signer->uri => {
-            Authorization         => $signer->auth_header,
-            Date                  => $signer->date,
+        PUT => URI->new( $uri ) => {
+            Date                  => $s->_http_date,
             'content-type'        => $s->content_type,
-            'content-md5'         => $signer->content_md5,
+            'content-md5'         => $contents ? $s->_content_md5( $$contents ) : '',
             'x-amz-storage-class' => $s->file->storage_class,
         },
         $$contents

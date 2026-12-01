@@ -2,7 +2,6 @@
 package AWS::S3::Request::SetBucketPolicy;
 
 use Moose;
-use AWS::S3::Signer;
 use AWS::S3::ResponseParser;
 
 with 'AWS::S3::Roles::Request';
@@ -34,20 +33,9 @@ has '+_expect_nothing' => ( default => 1 );
 sub request {
     my $s = shift;
 
-    my $signer = AWS::S3::Signer->new(
-        s3           => $s->s3,
-        method       => 'PUT',
-        uri          => $s->_uri,
-        content      => \$s->policy,
-        content_type => '',
-        content_md5  => '',
-    );
-
-    #warn "SetPolicy.string_to_sign(" . $signer->string_to_sign . ")";
     $s->_send_request(
-        $signer->method => $signer->uri => {
-            Authorization => $signer->auth_header,
-            Date          => $signer->date,
+        PUT => $s->_uri => {
+            Date => $s->_http_date,
         },
         $s->policy
     );

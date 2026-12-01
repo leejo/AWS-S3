@@ -1,6 +1,9 @@
 package AWS::S3::Roles::Request;
 use Moose::Role;
 use HTTP::Request;
+use HTTP::Date ();
+use Digest::MD5 ();
+use MIME::Base64 ();
 use URI;
 use HTML::Entities ();
 use AWS::S3::ResponseParser;
@@ -145,10 +148,13 @@ sub _send_request {
             die "Refusing to follow redirect to untrusted location '$safe'";
         }
 
-        # the signature covers the host so the request must be signed again
+        # the signature covers the host so the request must be signed again,
+        # and the region may differ, a bucket in another region redirects us to
+        # the regional endpoint, so take it from the host where we can
         $req->uri( $location );
         $req->remove_header( qw( Authorization Host X-Amz-Date ) );
-        $s->_sign( $req );
+        my ( undef, $region ) = $s->signerv4->parse_host( $req->uri->host );
+        $s->_sign( $req, $region );
         $res = $s->s3->ua->request( $req );
     }
     return $s->parse_response( $res );
@@ -191,15 +197,30 @@ sub _is_trusted_redirect {
 }
 
 sub _sign {
-  my ($s, $request) = @_;
+  my ($s, $request, $region) = @_;
+  $region = $s->s3->region unless defined $region;
   my $signer = $s->signerv4;
   if (defined $s->s3->session_token) {
     $request->header('X-Amz-Security-Token', $s->s3->session_token);
   }
   my $digest = Digest::SHA::sha256_hex($request->content);
   $request->header('X-Amz-Content-SHA256', $digest);
-  $signer->sign($request, $s->s3->region, $digest);
+  $signer->sign($request, $region, $digest);
   $request;
+}
+
+# the value of the Date header of a request
+sub _http_date {
+    return HTTP::Date::time2str( time );
+}
+
+# the value of a Content-MD5 header for the content (an empty string has an
+# MD5 too, so only a missing value gives no header value)
+sub _content_md5 {
+    my ( $s, $content ) = @_;
+
+    return '' unless defined $content;
+    return MIME::Base64::encode_base64( Digest::MD5::md5( $content ), '' );
 }
 
 # Escape a value for safe use as XML character data (or inside an attribute).

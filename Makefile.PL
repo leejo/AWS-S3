@@ -28,7 +28,6 @@ WriteMakefile(
         'HTTP::Response'             => 0,
         'MIME::Base64'               => 0,
         'URI::Escape'                => 0,
-        'Digest::HMAC_SHA1'          => 0,
         # LWP 6 is where TLS certificate and hostname verification became the
         # default, and we use https by default
         'LWP'                        => 6.00,

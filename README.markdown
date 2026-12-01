@@ -2,12 +2,6 @@
 
 AWS::S3 - Lightweight interface to Amazon S3 (Simple Storage Service)
 
-<div>
-
-    <a href='https://travis-ci.org/leejo/AWS-S3?branch=master'><img src='https://travis-ci.org/leejo/AWS-S3.svg?branch=master' /></a>
-    <a href='https://coveralls.io/r/leejo/AWS-S3?branch=master'><img src='https://coveralls.io/repos/leejo/AWS-S3/badge.png?branch=master' alt='Coverage Status' /></a>
-</div>
-
 # SYNOPSIS
 
     use AWS::S3;

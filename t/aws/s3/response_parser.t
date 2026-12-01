@@ -109,6 +109,30 @@ XML
     like( $parser->friendly_error, qr/TooManyBuckets.*more buckets than allowed/, 'friendly_error' );
 }
 
+note( "errors that are not xml" );
+{
+    # a leading number is the code
+    my $parser = _parser( '503 Service Unavailable', code => 503, expect_nothing => 1 );
+    is( $parser->error_code, '503', 'number at the start of the body is the code' );
+    is( $parser->error_message, '503 Service Unavailable', '... and the body is the message' );
+
+    # anything else (e.g. from a proxy) uses the status, not the whole body
+    $parser = _parser( 'Bad Gateway', code => 502, expect_nothing => 1 );
+    is( $parser->error_code, '502', 'otherwise the code is the status of the response' );
+    is( $parser->error_message, 'Bad Gateway', '... and the body is the message' );
+    like( $parser->friendly_error, qr/\[502\] Bad Gateway/, '... friendly_error' );
+
+    # no body at all must not look like success
+    $parser = _parser( '', code => 500, expect_nothing => 1 );
+    is( $parser->error_code, '500', 'an empty body with an error status is an error' );
+    ok( $parser->friendly_error, '... with a friendly_error' );
+
+    # and a success with no body is still fine
+    $parser = _parser( '', code => 200, expect_nothing => 1 );
+    ok( !$parser->error_code, 'an empty successful response is not an error' );
+    ok( !$parser->friendly_error, '... and has no friendly_error' );
+}
+
 # the DOCTYPE check is the first line of defence, but the parser must also be
 # safe on its own (e.g. if a caller supplies a ->libxml, or the check is
 # bypassed), so feed it the payloads directly

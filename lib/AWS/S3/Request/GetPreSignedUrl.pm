@@ -2,7 +2,7 @@
 package AWS::S3::Request::GetPreSignedUrl;
 use Moose;
 
-use AWS::S3::Signer;
+
 use URI::Escape qw(uri_escape);
 
 with 'AWS::S3::Roles::Request';

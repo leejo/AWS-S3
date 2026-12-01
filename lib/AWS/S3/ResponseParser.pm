@@ -135,7 +135,12 @@ sub _parse_errors {
 
     # Do not try to parse non-xml:
     unless ( $src =~ m/^[[:space:]]*</s ) {
-        ( my $code = $src ) =~ s/^[[:space:]]*\([0-9]*\).*$/$1/s;
+
+        # the code is a number the body starts with, otherwise it is the status
+        # of the response (an empty or text body from, say, a proxy)
+        my ( $code ) = $src =~ m/^[[:space:]]*([0-9]+)/;
+        $code = $self->response->code unless defined $code;
+
         $LOG->error('Error response from AWS', {code => $code, msg => $src});
         $self->error_code( $code );
         $self->error_message( $src );
