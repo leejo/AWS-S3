@@ -32,11 +32,13 @@ has 'region' => (
     default => sub { $ENV{AWS_REGION} },
 );
 
+# use https unless told otherwise, over http the request can be read and
+# modified on the network, including the session token and the contents
 has 'secure' => (
     is      => 'ro',
     isa     => 'Bool',
     lazy    => 1,
-    default => 0
+    default => 1
 );
 
 has 'endpoint' => (
@@ -271,7 +273,12 @@ Provided by Amazon, this is your secret access key.
 
 Optional.  Boolean.
 
-Default is C<0>
+Default is C<1>, requests are made over C<https>. Set to C<0> to use plain
+C<http> (for example for a local S3 compatible service for testing), but be
+aware the requests, including the session token and any data, can then be read
+or modified on the network.
+
+L<LWP::Protocol::https> is required for C<https>.
 
 =head2 endpoint
 

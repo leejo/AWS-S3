@@ -117,7 +117,12 @@ Provided by Amazon, this is your secret access key.
 
 Optional.  Boolean.
 
-Default is `0`
+Default is `1`, requests are made over `https`. Set to `0` to use plain
+`http` (for example for a local S3 compatible service for testing), but be
+aware the requests, including the session token and any data, can then be read
+or modified on the network.
+
+[LWP::Protocol::https](https://metacpan.org/pod/LWP%3A%3AProtocol%3A%3Ahttps) is required for `https`.
 
 ## endpoint
 

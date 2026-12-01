@@ -29,6 +29,7 @@ WriteMakefile(
         'Test::Deep'                 => 0,
         'JSON::XS'                   => 0,
         'LWP'             => 5.835,
+        'LWP::Protocol::https' => 0,
         'Digest::SHA'     => '5.47',
         'URI'             => 1.59,
         'URI::QueryParam' => 0,

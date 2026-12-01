@@ -40,6 +40,7 @@ t/aws/s3/bucket.t
 t/aws/s3/file_iterator.t
 t/aws/s3/http_request.t
 t/aws/s3/request/redirect.t
+t/aws/s3/request/secure_default.t
 t/aws/s3/request/uri_injection.t
 t/aws/s3/request/xml_escape.t
 t/aws/s3/signer/v4.t
